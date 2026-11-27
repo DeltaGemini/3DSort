@@ -145,9 +145,15 @@ class WriteApi:
         sd.set_all_status(0)
         new_fids = sorted(set(st["folder_defs"]) - set(self._launcher_baseline["folder_defs"]))
         if new_fids and self._launcher_raw:
+            # A nonzero number marks a folder the console just created, which is
+            # always empty. A real console (2026-11-27, layout import) emptied
+            # every new folder written with members AND a number onto the home
+            # grid, while all its long-standing folders, members kept, had 0.
+            # So only an empty new folder gets the console's number.
             n0 = Launcher(self._launcher_raw).next_folder_number
+            filled = set(st["folders"].values()) | set(st["nand_folder"].values())
             for i, fid in enumerate(new_fids):
-                sd.set_folder_number(fid, n0 + i)
+                sd.set_folder_number(fid, 0 if fid in filled else n0 + i)
         (desired / "user" / "SaveData.dat").write_bytes(sd.serialize())
         (desired / "boss").mkdir(exist_ok=True)
         # Build the complete NAND payload before any SD import.
